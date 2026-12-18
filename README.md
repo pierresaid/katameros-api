@@ -25,6 +25,7 @@ GET /readings/coptic/{date}
 - `date`: `dd-MM-yyyy`, a Gregorian date on `/gregorian`, a Coptic date on `/coptic`.
 - `languageId` (optional): see [Languages and Bibles](#languages-and-bibles). Defaults to French (1).
 - `bibleId` (optional): a Bible of the requested language. Defaults to the language's default Bible.
+- `refOnly` (optional): `true` to return only the references, without the verse texts.
 
 ### Feasts and fasts
 

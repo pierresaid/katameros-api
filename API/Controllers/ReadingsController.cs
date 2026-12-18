@@ -17,7 +17,7 @@ public class ReadingsController(LectionaryRepository _lectionaryRepository) : Co
 
     [HttpGet]
     [Route("gregorian/{date}")]
-    public async Task<ActionResult<DayReadings>> GetFromGregorianDate(string date, int languageId = -1, int bibleId = -1)
+    public async Task<ActionResult<DayReadings>> GetFromGregorianDate(string date, int languageId = -1, int bibleId = -1, bool refOnly = false)
     {
         if (languageId == 4 && bibleId == -1)
             bibleId = 4;
@@ -28,12 +28,12 @@ public class ReadingsController(LectionaryRepository _lectionaryRepository) : Co
         if (!DateTime.TryParseExact(date, "dd-MM-yyyy", CultureInfo.InvariantCulture, DateTimeStyles.None, out var parsedDate))
             return InvalidDate(date, "dd-MM-yyyy, for example 24-12-2026");
 
-        return await GetReadings(parsedDate, languageId, bibleId);
+        return await GetReadings(parsedDate, languageId, bibleId, refOnly);
     }
 
     [HttpGet]
     [Route("coptic/{date}")]
-    public async Task<ActionResult<DayReadings>> GetFromCopticDate(string date, int languageId = -1, int bibleId = -1)
+    public async Task<ActionResult<DayReadings>> GetFromCopticDate(string date, int languageId = -1, int bibleId = -1, bool refOnly = false)
     {
         var parseResult = CopticPattern.Parse(date);
         if (!parseResult.Success)
@@ -48,10 +48,10 @@ public class ReadingsController(LectionaryRepository _lectionaryRepository) : Co
         if (languageId == 3 && bibleId == -1)
             bibleId = 11;
 
-        return await GetReadings(copticDateHelper.Date, languageId, bibleId);
+        return await GetReadings(copticDateHelper.Date, languageId, bibleId, refOnly);
     }
 
-    private async Task<ActionResult<DayReadings>> GetReadings(DateTime gregorianDate, int languageId, int bibleId)
+    private async Task<ActionResult<DayReadings>> GetReadings(DateTime gregorianDate, int languageId, int bibleId, bool refOnly)
     {
         if (!CopticDateHelper.IsSupportedYear(gregorianDate.Year))
             return Problem(statusCode: StatusCodes.Status400BadRequest, title: "Date out of range",
@@ -61,7 +61,20 @@ public class ReadingsController(LectionaryRepository _lectionaryRepository) : Co
             return Problem(statusCode: StatusCodes.Status400BadRequest, title: "Unknown language or bible",
                 detail: $"No bible matches languageId={languageId} and bibleId={bibleId}.");
 
-        return await _lectionaryRepository.GetForDay(gregorianDate);
+        var dayReadings = await _lectionaryRepository.GetForDay(gregorianDate);
+        if (refOnly)
+            RemoveVerses(dayReadings);
+        return dayReadings;
+    }
+
+    private static void RemoveVerses(DayReadings? dayReadings)
+    {
+        var passages = dayReadings?.Sections
+            .SelectMany(s => s.SubSections)
+            .SelectMany(s => s.Readings)
+            .SelectMany(r => r.Passages ?? []) ?? [];
+        foreach (var passage in passages)
+            passage.Verses = [];
     }
 
     private ObjectResult InvalidDate(string date, string expectedFormat) =>
