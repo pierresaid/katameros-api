@@ -9,7 +9,7 @@ public class Reading
     public string Introduction { get; set; }
     public string Conclusion { get; set; }
     public List<Passage> Passages { get; set; }
-    public string Html { get; set; }
+    public string? Html { get; set; }
     /// <summary>
     /// For synaxarium readings: language-independent id shared by all translations of the same story.
     /// </summary>
